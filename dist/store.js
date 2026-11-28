@@ -2,6 +2,7 @@
 
 const Store = (() => {
   const KEY = 'career-workbench.v1';
+  const DEMO_KEY = KEY + '.demo';
   const FORMAT = 'career-workbench';
   const TABLES = ['jobs', 'resumes', 'interviews', 'knowledge'];
   const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -85,14 +86,14 @@ const Store = (() => {
     return JSON.stringify({ format: FORMAT, version: 1, data }, null, 2);
   }
 
-  function read() {
-    const stored = localStorage.getItem(KEY);
-    return stored === null ? empty() : decode(JSON.parse(stored));
+  function read(key = KEY, firstRun = empty) {
+    const stored = localStorage.getItem(key);
+    return stored === null ? firstRun() : decode(JSON.parse(stored));
   }
 
-  function write(data) {
+  function write(data, key = KEY) {
     try {
-      localStorage.setItem(KEY, encode(data));
+      localStorage.setItem(key, encode(data));
     } catch (error) {
       if (error.name === 'QuotaExceededError') throw new Error('浏览器存储空间不足，请先备份并清理数据');
       throw error;
@@ -110,5 +111,5 @@ const Store = (() => {
     });
   }
 
-  return { KEY, read, write, encode, loadBackup, empty };
+  return { KEY, DEMO_KEY, read, write, encode, loadBackup, empty };
 })();

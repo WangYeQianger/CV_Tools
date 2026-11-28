@@ -341,3 +341,10 @@ select { padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; ba
 .prep-resource .btn { margin-top: 7px; }
 .task-check { display: flex; align-items: flex-start; gap: 8px; width: fit-content; cursor: pointer; }
 .prep-task > .btn-row { margin-top: 7px; }
+
+.workspace-controls { justify-content: flex-end; }
+.demo-mode { background: var(--amber-l); color: #704407; }
+@media (max-width: 540px) {
+  .topbar { align-items: flex-start; flex-wrap: wrap; gap: 10px; }
+  .workspace-controls { justify-content: flex-start; }
+}

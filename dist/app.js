@@ -25,6 +25,10 @@ const PAGES = {
   job: ['岗位详情', ''], sample: ['JD 样本详情', ''], prep: ['面试准备', ''], interview: ['复盘详情', ''],
 };
 
+const isDemo = new URLSearchParams(location.search).get('demo') === '1';
+const workspaceStorage = isDemo ? Store.DEMO_KEY : Store.KEY;
+const workspaceLabel = isDemo ? '演示工作区' : '个人工作区';
+
 let S;
 const UI = { page: 'home', param: '', jobForResume: '', filter: {}, sampleFilter: {}, kfilter: {}, context: 0, modelOptions: [] };
 const dialog = $('modal-root');
@@ -64,7 +68,7 @@ function linkValue(value) {
 
 function buildApplyUrl(job) {
   return safeUrl(job.apply_url) || safeUrl(job.source_link)
-    || (!job.sample_id && (job.company || job.title) ? 'https://www.zhipin.com/web/geek/job?query=' + encodeURIComponent([job.company, job.title].filter(Boolean).join(' ')) : '');
+    || (!isDemo && !job.sample_id && (job.company || job.title) ? 'https://www.zhipin.com/web/geek/job?query=' + encodeURIComponent([job.company, job.title].filter(Boolean).join(' ')) : '');
 }
 
 function toast(message, error = false) {
@@ -93,14 +97,37 @@ function update(data, table, id, patch) {
   return Object.assign(row, patch, { updated_at: now() });
 }
 
+function withWorkspaceLock(change) {
+  return navigator.locks ? navigator.locks.request(workspaceStorage, change) : Promise.resolve().then(change);
+}
+
+function readWorkspace() {
+  return Store.read(workspaceStorage, isDemo ? () => Store.write(DemoData.create(), workspaceStorage) : undefined);
+}
+
 function mutate(change) {
-  const commit = () => {
-    const data = Store.read();
+  return withWorkspaceLock(() => {
+    const data = readWorkspace();
     const result = change(data);
-    S = ordered(Store.write(data));
+    S = ordered(Store.write(data, workspaceStorage));
     return result;
-  };
-  return navigator.locks ? navigator.locks.request(Store.KEY, commit) : Promise.resolve().then(commit);
+  });
+}
+
+function replaceWorkspace(data) {
+  return withWorkspaceLock(() => { S = ordered(Store.write(data, workspaceStorage)); });
+}
+
+function switchWorkspace() {
+  const url = new URL(location.href);
+  if (isDemo) url.searchParams.delete('demo');
+  else url.searchParams.set('demo', '1');
+  url.hash = '';
+  location.assign(url.href);
+}
+
+function workspaceButton() {
+  return button(isDemo ? '返回个人工作区' : '打开演示工作区', 'switch-workspace', '', 'sm');
 }
 
 function options(values, selected, emptyLabel = '') {
@@ -178,11 +205,14 @@ function render() {
       <nav aria-label="主导航">${Object.entries(PAGES).filter(([, [, icon]]) => icon).map(([key, [label, icon]]) => `
         <button class="nav-item ${key === active ? 'active' : ''}" data-act="goto" data-page="${key}" ${key === active ? 'aria-current="page"' : ''}>
           <span class="ic" aria-hidden="true">${icon}</span><span>${label}</span></button>`).join('')}</nav>
-      <div class="side-foot">本机存储</div>
+      <div class="side-foot">${isDemo ? '虚构演示数据' : '本机存储'}</div>
     </aside>
     <main class="main" id="main"><header class="topbar"><div>
       ${parent ? `<button class="back" data-act="goto" data-page="${parent}">返回${PAGES[parent][0]}</button>` : ''}
-      <h1>${title}</h1></div><span class="mode">${esc(S.settings.model ? '本机模型' : '离线规则')}</span></header>
+      <h1>${title}</h1></div><div class="btn-row workspace-controls">
+        ${isDemo ? '<span class="mode demo-mode">演示工作区</span>' : ''}
+        <span class="mode">${esc(S.settings.model ? '本机模型' : '离线规则')}</span>${workspaceButton()}
+      </div></header>
       ${views[UI.page](UI.param)}
     </main></div>`;
   document.querySelectorAll('.clickable[data-act]').forEach(card => {
@@ -321,8 +351,12 @@ function knowledgeModal(item = {}) {
 }
 
 function settingsPage() {
-  return `<section class="card settings-card"><h2>备份与恢复</h2>
-    <p>岗位、简历、面试、知识条目和档案保存在当前浏览器。换浏览器或清除站点数据前，可以导出 JSON 备份。</p>
+  return `<section class="card settings-card"><h2>${workspaceLabel}</h2>
+    <p>${isDemo ? '当前使用虚构数据。这里的编辑和备份属于演示工作区。' : '演示工作区内置完整求职记录，可在独立的存储中试用。'}</p>
+    <div class="btn-row">${workspaceButton()}
+      ${isDemo ? button('重置演示数据', 'reset-demo', '', 'danger') : ''}</div>
+  </section><section class="card settings-card"><h2>备份与恢复</h2>
+    <p>可导出${workspaceLabel}里保存的档案、岗位、简历、面试和知识条目。</p>
     <div class="btn-row">${button('导出 JSON 备份', 'export-backup', '', 'primary')}
       ${button('从备份恢复', 'open-restore')}</div>
   </section><section class="card settings-card"><h2>分析方式</h2>
@@ -667,8 +701,15 @@ document.addEventListener('click', async event => {
           false, { key, index, item: S.profile[key][index] });
         break;
       }
+      case 'switch-workspace':
+        switchWorkspace();
+        break;
+      case 'reset-demo':
+        if (isDemo) openModal('重置演示数据', '<p>会用初始样例替换演示工作区里的编辑和新增记录。</p>',
+          submit('确认重置演示数据', 'confirm-reset-demo', 'danger'));
+        break;
       case 'export-backup':
-        download(Store.encode(S), '求职工作台-' + today() + '.json', 'application/json');
+        download(Store.encode(S), '求职工作台-' + (isDemo ? '演示-' : '') + today() + '.json', 'application/json');
         break;
       case 'open-restore':
         openModal('从备份恢复', field('选择备份文件', 'backup', '', { type: 'file', required: true, extra: 'accept=".json,application/json"' }),
@@ -928,18 +969,21 @@ dialog.addEventListener('submit', async event => {
       case 'inspect-backup': {
         const data = await Store.loadBackup(form.get('backup'));
         if (!errorLine.isConnected) break;
-        openModal('确认恢复备份', `<p>将载入 ${data.jobs.length} 个岗位、${data.resumes.length} 份简历、
+        openModal('确认恢复备份', `<p>目标为${workspaceLabel}。将载入 ${data.jobs.length} 个岗位、${data.resumes.length} 份简历、
           ${data.interviews.length} 条面试记录和 ${data.knowledge.length} 个知识条目，并用备份中的档案替换当前数据。</p>`,
           submit('替换当前数据', 'restore-backup', 'danger'), false, { data });
         break;
       }
-      case 'restore-backup': {
-        const restore = () => { S = ordered(Store.write(state.data)); };
-        if (navigator.locks) await navigator.locks.request(Store.KEY, restore);
-        else restore();
+      case 'restore-backup':
+        await replaceWorkspace(state.data);
         saved('备份已恢复', 'settings');
         break;
-      }
+      case 'confirm-reset-demo':
+        if (isDemo) {
+          await replaceWorkspace(DemoData.create());
+          saved('演示数据已重置', 'home');
+        }
+        break;
       case 'enable-model': {
         const model = val('model');
         if (!UI.modelOptions.includes(model)) throw new Error('请选择已安装的模型');
@@ -1018,21 +1062,26 @@ document.addEventListener('keydown', event => {
   }
 });
 dialog.addEventListener('cancel', event => { event.preventDefault(); closeModal(); });
-window.addEventListener('hashchange', loadRoute);
-window.addEventListener('storage', event => {
-  if (event.key !== Store.KEY && event.key !== null) return;
+window.addEventListener('storage', async event => {
+  if (!S || (event.key !== workspaceStorage && event.key !== null)) return;
   try {
-    S = ordered(Store.read());
+    S = ordered(await withWorkspaceLock(readWorkspace));
     if (!dialog.open && !document.activeElement.matches('input, select, textarea')) render();
   } catch (error) { toast(error.message, true); }
 });
 
-try {
-  S = ordered(Store.read());
-  loadRoute();
-} catch (error) {
-  S = Store.empty();
-  $('root').innerHTML = `<main class="main recovery"><section class="card"><h1>本地数据暂时无法读取</h1>
-    <p>${esc(error.message)}</p><p>可以选择此前导出的备份恢复工作台。</p>
-    ${button('从备份恢复', 'open-restore', '', 'primary')}</section></main>`;
+async function start() {
+  try {
+    S = ordered(await withWorkspaceLock(readWorkspace));
+    loadRoute();
+  } catch (error) {
+    S = Store.empty();
+    const recovery = isDemo ? button('重置演示数据', 'reset-demo', '', 'danger') : '';
+    $('root').innerHTML = `<main class="main recovery"><section class="card"><h1>本地数据暂时无法读取</h1>
+      <p>${esc(error.message)}</p><p>可以选择此前导出的备份恢复${workspaceLabel}。</p>
+      <div class="btn-row">${button('从备份恢复', 'open-restore', '', 'primary')}${recovery}${workspaceButton()}</div></section></main>`;
+  }
 }
+
+window.addEventListener('hashchange', () => { if (S) loadRoute(); });
+start();

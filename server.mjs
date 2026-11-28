@@ -9,7 +9,7 @@ const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
-  ...['store.js', 'analysis.js', 'jd-samples.js', 'journey.js', 'views.js', 'app.js'].map(file => ['/' + file, [file, 'text/javascript; charset=utf-8']]),
+  ...['store.js', 'demo-data.js', 'analysis.js', 'jd-samples.js', 'journey.js', 'views.js', 'app.js'].map(file => ['/' + file, [file, 'text/javascript; charset=utf-8']]),
 ]);
 
 function send(response, status, data, type = 'application/json; charset=utf-8') {
