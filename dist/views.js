@@ -10,12 +10,20 @@ function homePage() {
   const tasks = active.flatMap(job => sortedTasks(job.preparation).filter(task => !task.completed).map(task => ({ job, task })))
     .sort((a, b) => (a.task.due || '9999').localeCompare(b.task.due || '9999') || PRIOS.indexOf(a.task.priority) - PRIOS.indexOf(b.task.priority)).slice(0, 5);
   const reviews = S.interviews.filter(review => review.status !== '已复盘').slice(0, 5);
-  const stat = (count, label, page, filter = '') => `<button class="stat" data-act="goto" data-page="${page}" data-filter="${filter}"><span class="l">${label}</span><span class="n">${count}</span></button>`;
+  const statIcons = { jobs: 'briefcase', resumes: 'file-text', knowledge: 'library' };
+  const stat = (count, label, page, filter = '') => `<button class="stat" data-act="goto" data-page="${page}" data-filter="${filter}">
+    <span class="stat-top"><span class="l">${label}</span>${icon(statIcons[page] || 'layout-dashboard')}</span>
+    <span class="n">${count}</span><span class="stat-link">打开${label}</span></button>`;
+  const date = new Date();
+  const weekday = new Intl.DateTimeFormat('zh-CN', { weekday: 'long' }).format(date);
   const link = (job, detail, badge, overdue = false) => `<button class="agenda-row" data-act="goto" data-page="job" data-id="${job.id}">
     <span><strong>${esc(job.company || '公司待确认')} · ${esc(job.title || '岗位待确认')}</strong>
     <span class="meta">${esc(detail)}${job.sample_id ? ' · 测试副本' : ''}</span></span>${badge ? `<span class="badge ${overdue ? 'b-red' : 'b-blue'}">${esc(badge)}</span>` : ''}</button>`;
   return `<section class="overview">
-    <div><h2>今天要跟进什么？</h2><p>查看投递截止、面试安排和下一步待办。</p></div>
+    <time class="overview-date" datetime="${today()}"><span class="day">${String(date.getDate()).padStart(2, '0')}</span>
+      <span class="month">${date.getMonth() + 1} 月 · ${weekday}</span></time>
+    <div class="overview-copy"><h2>今天要跟进什么？</h2>
+      <p>${active.length ? `当前有 ${active.length} 个岗位进行中。优先处理临近截止、面试安排和下一步待办。` : '从导入一个岗位开始，后续截止、简历和面试安排会在这里汇总。'}</p></div>
     <div class="btn-row"><button class="btn primary" data-act="open-import">导入岗位</button>
     <button class="btn" data-act="new-interview">记录面试</button></div>
   </section>
@@ -194,7 +202,7 @@ function resumesPage() {
     <p class="hint">首份简历作为只读原版保留。修订和投递会各自生成版本。</p>
     <button class="btn primary" data-act="new-resume">+ 新建简历</button></div>
   </div>
-  ${preJob ? `<div class="notice info"><span>◆</span><div>目标岗位：<b>${esc(preJob.company)} · ${esc(preJob.title)}</b>。可以新建简历，或基于已有版本生成草稿。</div></div>` : ''}
+  ${preJob ? `<div class="notice info"><div>目标岗位：<b>${esc(preJob.company)} · ${esc(preJob.title)}</b>。可以新建简历，或基于已有版本生成草稿。</div></div>` : ''}
   ${S.resumes.length ? S.resumes.map(r => `
     <div class="item"><div class="head"><div><div class="t">${esc(r.name || '简历')} <span class="badge b-gray">v${esc(r.version || 1)}</span></div>
     <div class="meta">${KIND_LABEL[r.kind] || '简历'} · ${esc(r.direction || '通用')}${r.job_id && jobById(r.job_id) ? ' · 面向 ' + esc(jobById(r.job_id).company) : ''} · ${fmt(r.created_at)}</div></div>
@@ -290,7 +298,7 @@ function knowledgePage() {
   return `
   <div class="card"><div class="btn-row" style="justify-content:space-between">
     <div class="btn-row">
-      <input type="search" aria-label="搜索知识库" placeholder="搜索标题、内容或方向" value="${esc(f.q || '')}" data-act="k-search" style="border:1px solid var(--line);border-radius:8px;padding:7px 12px;width:220px">
+      <input class="knowledge-search" type="search" aria-label="搜索知识库" placeholder="搜索标题、内容或方向" value="${esc(f.q || '')}" data-act="k-search">
       <select aria-label="知识类型筛选" data-act="k-filter"><option value="">全部类型</option>${K_TYPES.map(t => `<option ${f.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
     </div>
     <button class="btn primary" data-act="new-knowledge">+ 新增条目</button></div>

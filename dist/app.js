@@ -20,10 +20,42 @@ const ROUNDS = ['一面', '二面', '三面', 'HR 面', '笔试', '其他'];
 const TYPES = ['实习', '校招', '社招'];
 const RESULTS = ['未知', '等待中', '进入下一轮', '通过', '未通过'];
 const PAGES = {
-  home: ['工作台', '⌂'], jobs: ['岗位库', '▣'], samples: ['JD 样本库', '▦'], resumes: ['简历中心', '▤'], interviews: ['面试复盘', '◷'],
-  knowledge: ['求职知识库', '▥'], profile: ['个人档案', '◉'], settings: ['本地数据', '⚙'],
+  home: ['工作台', 'layout-dashboard'], jobs: ['岗位库', 'briefcase'], samples: ['JD 样本库', 'files'],
+  resumes: ['简历中心', 'file-text'], interviews: ['面试复盘', 'messages-square'],
+  knowledge: ['求职知识库', 'library'], profile: ['个人档案', 'user-round'], settings: ['本地数据', 'settings'],
   job: ['岗位详情', ''], sample: ['JD 样本详情', ''], prep: ['面试准备', ''], interview: ['复盘详情', ''],
 };
+const PAGE_SUBTITLES = {
+  home: '集中查看截止、面试和下一步，先完成今天最重要的行动。',
+  jobs: '收集、筛选和比较岗位，持续记录投递状态与下一步。',
+  samples: '用虚构 JD 测试解析、匹配与完整求职流程，不影响个人岗位。',
+  resumes: '保留原版，围绕方向和岗位生成独立修订与投递版本。',
+  interviews: '记录真实问题与回答，将反馈转成下一轮可复用的准备。',
+  knowledge: '沉淀面经、练习与优质回答，在准备相似岗位时直接复用。',
+  profile: '维护教育、经历、技能和意向，为岗位匹配提供可靠依据。',
+  settings: '管理当前浏览器中的数据、JSON 备份和本机分析方式。',
+  job: '核对岗位要求、匹配证据与投递进度。',
+  sample: '核对样本字段，或将它复制为可编辑的测试岗位。',
+  prep: '把岗位缺口、简历与知识条目转成可执行的准备清单。',
+  interview: '沿着记录、提取、评估与沉淀完成一次完整复盘。',
+};
+
+/* Lucide icons，内嵌路径以保证本地离线使用。 */
+const ICON_PATHS = {
+  'layout-dashboard': '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+  briefcase: '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
+  files: '<path d="M15 2H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2Z"/><path d="M8 22h10a2 2 0 0 0 2-2V7"/><path d="M8 7h5M8 11h5M8 15h3"/>',
+  'file-text': '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8M8 17h8M8 9h2"/>',
+  'messages-square': '<path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/>',
+  library: '<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>',
+  'user-round': '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+  settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+  'arrow-left': '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+};
+function icon(name) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
+}
 
 const isDemo = new URLSearchParams(location.search).get('demo') === '1';
 const workspaceStorage = isDemo ? Store.DEMO_KEY : Store.KEY;
@@ -200,16 +232,21 @@ function render() {
   const active = parent || UI.page;
   const title = PAGES[UI.page][0];
   document.title = UI.page === 'home' ? '求职工作台' : title + ' · 求职工作台';
+  const navGroup = (label, keys) => `<div class="nav-group"><span class="nav-label">${label}</span>
+    <nav aria-label="${label}">${keys.map(key => `<button class="nav-item ${key === active ? 'active' : ''}"
+      data-act="goto" data-page="${key}" ${key === active ? 'aria-current="page"' : ''}>
+      <span class="ic">${icon(PAGES[key][1])}</span><span>${PAGES[key][0]}</span></button>`).join('')}</nav></div>`;
   $('root').innerHTML = `<div id="app">
-    <aside class="side"><button class="brand" data-act="goto" data-page="home"><span class="logo" aria-hidden="true">求</span><span>求职工作台</span></button>
-      <nav aria-label="主导航">${Object.entries(PAGES).filter(([, [, icon]]) => icon).map(([key, [label, icon]]) => `
-        <button class="nav-item ${key === active ? 'active' : ''}" data-act="goto" data-page="${key}" ${key === active ? 'aria-current="page"' : ''}>
-          <span class="ic" aria-hidden="true">${icon}</span><span>${label}</span></button>`).join('')}</nav>
-      <div class="side-foot">${isDemo ? '虚构演示数据' : '本机存储'}</div>
+    <aside class="side"><button class="brand" data-act="goto" data-page="home" aria-label="求职工作台首页">
+      <span class="logo">${icon('route')}</span><span class="brand-copy"><strong>求职工作台</strong><small>本地职业档案</small></span></button>
+      <div class="side-nav">${navGroup('求职流程', ['home', 'jobs', 'samples', 'resumes', 'interviews'])}
+        ${navGroup('资料与设置', ['knowledge', 'profile', 'settings'])}</div>
+      <div class="side-foot"><span class="local-status">${isDemo ? '虚构演示数据' : '本机存储'}</span>
+        <span class="local-detail">数据仅保存在当前浏览器</span></div>
     </aside>
-    <main class="main" id="main"><header class="topbar"><div>
-      ${parent ? `<button class="back" data-act="goto" data-page="${parent}">返回${PAGES[parent][0]}</button>` : ''}
-      <h1>${title}</h1></div><div class="btn-row workspace-controls">
+    <main class="main" id="main"><header class="topbar"><div class="page-heading">
+      ${parent ? `<button class="back" data-act="goto" data-page="${parent}">${icon('arrow-left')}返回${PAGES[parent][0]}</button>` : ''}
+      <h1>${title}</h1><p class="page-subtitle">${esc(PAGE_SUBTITLES[UI.page] || '')}</p></div><div class="btn-row workspace-controls">
         ${isDemo ? '<span class="mode demo-mode">演示工作区</span>' : ''}
         <span class="mode">${esc(S.settings.model ? '本机模型' : '离线规则')}</span>${workspaceButton()}
       </div></header>
