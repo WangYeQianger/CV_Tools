@@ -1,0 +1,8 @@
+{
+  "name": "career-workbench",
+  "private": true,
+  "version": "1.1.0",
+  "description": "本地求职工作台",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node server.mjs", "import:samples": "node scripts/import-samples.mjs" }
+}
